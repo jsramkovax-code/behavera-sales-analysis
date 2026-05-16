@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Behavera — Sales Analysis</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black: #0f0f0f;
+  --grey-900: #1a1a1a;
+  --grey-700: #444;
+  --grey-500: #777;
+  --grey-300: #ccc;
+  --grey-100: #f5f5f3;
+  --grey-50: #fafaf8;
+  --green: #1a7a4a;
+  --green-bg: #edf7f1;
+  --red: #c0392b;
+  --red-bg: #fdf0ee;
+  --orange: #c05c00;
+  --orange-bg: #fef3e8;
+  --blue: #1a4d7a;
+  --blue-bg: #edf2f9;
+  --yellow-bg: #fffbea;
+  --border: #e5e5e2;
+  --radius: 10px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+body { font-family: var(--font); background: var(--grey-100); color: var(--grey-900); line-height: 1.7; font-size: 15px; }
+
+/* ── HEADER ── */
+.header { background: var(--black); color: #fff; padding: 56px 24px 48px; text-align: center; }
+.header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+.header p { margin-top: 10px; color: #888; font-size: 13px; }
+.header p strong { color: #bbb; }
+
+.stats-bar { display: flex; justify-content: center; gap: 40px; margin-top: 28px; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat .n { font-size: 32px; font-weight: 700; color: #fff; line-height: 1; }
+.stat .l { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+/* ── NAV ── */
+.nav { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+.nav-inner { display: flex; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.nav-inner::-webkit-scrollbar { display: none; }
+.nav-link { flex-shrink: 0; padding: 16px 16px; font-size: 12px; font-weight: 600; color: var(--grey-500); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; transition: .15s; }
+.nav-link:hover { color: var(--grey-900); border-color: var(--grey-300); }
+
+/* ── LAYOUT ── */
+.container { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+
+.section { margin-bottom: 40px; }
+.section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
+.section-num { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--grey-500); }
+.section-title { font-size: 22px; font-weight: 700; color: var(--black); line-height: 1.2; }
+
+.card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 32px; margin-bottom: 16px; }
+
+/* ── TYPOGRAPHY ── */
+h3 { font-size: 16px; font-weight: 700; color: var(--black); margin: 24px 0 10px; }
+h3:first-child { margin-top: 0; }
+p { margin-bottom: 12px; color: var(--grey-700); }
+p:last-child { margin-bottom: 0; }
+ul, ol { padding-left: 20px; margin-bottom: 14px; }
+li { margin-bottom: 7px; color: var(--grey-700); }
+strong { font-weight: 600; color: var(--grey-900); }
+em { font-style: italic; }
+.muted { color: var(--grey-500); }
+
+/* ── CALLOUTS ── */
+.quote {
+  background: var(--yellow-bg);
+  border-left: 3px solid #d4a017;
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+  margin: 14px 0;
+  font-style: italic;
+  color: var(--grey-700);
+  font-size: 14.5px;
+}
+.quote .source { display: block; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--grey-500); }
+
+.callout { border-radius: 8px; padding: 14px 18px; margin: 14px 0; font-size: 14.5px; }
+.callout-green { background: var(--green-bg); border: 1px solid #b6ddc8; }
+.callout-red { background: var(--red-bg); border: 1px solid #f0bfba; }
+.callout-blue { background: var(--blue-bg); border: 1px solid #b6c9e0; }
+.callout-orange { background: var(--orange-bg); border: 1px solid #f0d0a8; }
+.callout .cl-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.callout-green .cl-label { color: var(--green); }
+.callout-red .cl-label { color: var(--red); }
+.callout-blue .cl-label { color: var(--blue); }
+.callout-orange .cl-label { color: var(--orange); }
+
+/* ── SECTION 1: VZOREK ── */
+.sample-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.sample-stat { background: var(--grey-50); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; }
+.sample-stat .sn { font-size: 30px; font-weight: 700; color: var(--black); line-height: 1; }
+.sample-stat .sl { font-size: 12px; color: var(--grey-500); margin-top: 4px; }
+
+.firm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.firm-type { background: var(--grey-50); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.firm-type .ft-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--grey-500); margin-bottom: 4px; }
+.firm-type .ft-names { font-size: 13px; color: var(--grey-700); }
+
+/* ── SECTION 2: PRODUKT ── */
+.pmf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pmf-box { border-radius: 8px; padding: 20px 22px; }
+.pmf-yes { background: var(--green-bg); border: 1px solid #b6ddc8; }
+.pmf-no { background: var(--red-bg); border: 1px solid #f0bfba; }
+.pmf-box h3 { font-size: 14px; margin-bottom: 12px; }
+.pmf-yes h3 { color: var(--green); }
+.pmf-no h3 { color: var(--red); }
+.pmf-box ul { padding-left: 16px; }
+.pmf-box li { font-size: 13.5px; margin-bottom: 6px; color: var(--grey-700); }
+
+/* ── SECTION 3: OBJECTIONS ── */
+.objection { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-bottom: 12px; }
+.obj-top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.obj-rank { font-size: 11px; font-weight: 700; background: var(--black); color: #fff; border-radius: 4px; padding: 2px 8px; }
+.obj-claim { font-size: 16px; font-weight: 700; color: var(--black); }
+.obj-freq { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--red); white-space: nowrap; }
+.obj-bar { height: 4px; background: var(--grey-100); border-radius: 2px; margin-bottom: 10px; overflow: hidden; }
+.obj-bar-fill { height: 100%; background: var(--red); border-radius: 2px; }
+.obj-companies { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { display: inline-block; background: var(--grey-100); border: 1px solid var(--border); border-radius: 20px; padding: 2px 10px; font-size: 12px; color: var(--grey-700); }
+.obj-insight { font-size: 13.5px; color: var(--grey-500); font-style: italic; }
+
+/* ── SECTION 4: SALES CHYBY ── */
+.mistake-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
+.mistake-header { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--grey-50); border-bottom: 1px solid var(--border); }
+.mistake-letter { width: 32px; height: 32px; background: var(--black); color: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.mistake-title { font-size: 15px; font-weight: 700; color: var(--black); }
+.mistake-body { padding: 18px 20px; }
+.mistake-body p { font-size: 14.5px; margin-bottom: 10px; }
+.fix-box { background: var(--green-bg); border: 1px solid #b6ddc8; border-radius: 6px; padding: 10px 14px; font-size: 13.5px; color: var(--green); margin-top: 10px; }
+.fix-box strong { color: var(--green); }
+
+/* ── SECTION 5: PRIORITY ── */
+.priority-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+.priority-header { display: flex; align-items: center; gap: 16px; padding: 18px 24px; }
+.priority-num { font-size: 28px; font-weight: 800; color: var(--grey-300); line-height: 1; flex-shrink: 0; }
+.priority-title { font-size: 17px; font-weight: 700; color: var(--black); }
+.priority-body { padding: 0 24px 22px; }
+.priority-body p, .priority-body li { font-size: 14.5px; }
+.why-box { background: var(--grey-50); border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; font-size: 13.5px; color: var(--grey-700); }
+.why-box strong { color: var(--black); }
+
+/* ── SECTION 6: ICP ── */
+.icp-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+.icp-table th, .icp-table td { padding: 11px 14px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.icp-table th { background: var(--grey-50); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--grey-500); }
+.icp-table tr:hover td { background: var(--grey-50); }
+
+.persona-box { background: var(--blue-bg); border: 1px solid #b6c9e0; border-radius: 10px; padding: 22px 26px; margin: 20px 0; }
+.persona-box .pname { font-size: 13px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.persona-box p { font-size: 15px; color: var(--grey-700); margin-bottom: 0; }
+
+.anti-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.anti-item { background: var(--red-bg); border: 1px solid #f0bfba; border-radius: 8px; padding: 12px 14px; font-size: 13.5px; color: var(--red); }
+.anti-item strong { color: var(--red); display: block; margin-bottom: 2px; }
+
+/* ── SECTION 7: RED FLAGS ── */
+.redflag { background: #fff; border: 1px solid #f0bfba; border-left: 4px solid var(--red); border-radius: 0 8px 8px 0; padding: 18px 22px; margin-bottom: 12px; }
+.redflag h3 { font-size: 15px; color: var(--red); margin-bottom: 8px; }
+.redflag p { font-size: 14.5px; }
+
+/* ── UTILITY ── */
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+@media (max-width: 640px) {
+  .sample-grid { grid-template-columns: 1fr 1fr; }
+  .pmf-grid { grid-template-columns: 1fr; }
+  .firm-grid { grid-template-columns: 1fr; }
+  .anti-grid { grid-template-columns: 1fr; }
+  .card { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>Behavera / Echo Pulse — Sales Analysis</h1>
+  <p>Plné transkripty · 3 batche · Claude Opus 4 · 16. května 2026</p>
+  <div class="stats-bar">
+    <div class="stat"><div class="n">86</div><div class="l">Callů</div></div>
+    <div class="stat"><div class="n">7</div><div class="l">Měsíců</div></div>
+    <div class="stat"><div class="n">30+</div><div class="l">Firem</div></div>
+    <div class="stat"><div class="n">~35%</div><div class="l">Neprodejných</div></div>
+    <div class="stat"><div class="n">2–3</div><div class="l">Zavřené</div></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#s1" class="nav-link">01 · Vzorek</a>
+    <a href="#s2" class="nav-link">02 · Produkt & PMF</a>
+    <a href="#s3" class="nav-link">03 · Objections</a>
+    <a href="#s4" class="nav-link">04 · Sales chyby</a>
+    <a href="#s5" class="nav-link">05 · Co dělat jinak</a>
+    <a href="#s6" class="nav-link">06 · Ideální zákazník</a>
+    <a href="#s7" class="nav-link">07 · Red flags</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════
+     01 · VZOREK DAT
+═══════════════════════════════════════════════ -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2 class="section-title">Vzorek dat</h2>
+  </div>
+  <div class="card">
+    <div class="sample-grid">
+      <div class="sample-stat"><div class="sn">86</div><div class="sl">Callů s transkriptem</div></div>
+      <div class="sample-stat"><div class="sn">3</div><div class="sl">Batche, plné transkripty</div></div>
+      <div class="sample-stat"><div class="sn">7 měs.</div><div class="sl">Říjen 2025 – Květen 2026</div></div>
+    </div>
+    <p><strong>Sales tým:</strong> Giuseppe Solazzo (dominantní, nastoupil Q1 2026), Jiří Valena (CEO, batch 3), Igor Třeslín (interní reflexe). Jana Šrámková v podzimních callech.</p>
+    <p><strong>Mix callů:</strong> ~70 % cold/first demo · ~15 % follow-up & negotiation · ~10 % renewal/check-in · ~5 % feedback po pilotu</p>
+    <p><strong>Geografie:</strong> ~90 % CZ/SK, zbytek UK/global (FundApps, Tin Man, Edgewell)</p>
+    <hr class="divider">
+    <div class="firm-grid">
+      <div class="firm-type">
+        <div class="ft-label">Mikro (1–20 lidí)</div>
+        <div class="ft-names">Grow Rangers, NetDirect, Trigema, Popron Systems</div>
+      </div>
+      <div class="firm-type">
+        <div class="ft-label">SME (20–250 lidí)</div>
+        <div class="ft-names">Raynet, Dorsis, Advizio, Empolas, Sprinx, Effectix, MarketUp, Business Factory, Lepší Práce</div>
+      </div>
+      <div class="firm-type">
+        <div class="ft-label">Mid-market (250–1000)</div>
+        <div class="ft-names">AISIN (850), Hopi Holding, GK Software, Sportisimo, Hrdlička Group</div>
+      </div>
+      <div class="firm-type">
+        <div class="ft-label">Enterprise / Global</div>
+        <div class="ft-names">Allwyn, Clifford Chance, Edgewell, Swiss Life Select, FundApps, Tin Man</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     02 · PRODUKT & PMF
+═══════════════════════════════════════════════ -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Produkt — dává to smysl?</h2>
+  </div>
+
+  <div class="card">
+    <div class="pmf-grid">
+      <div class="pmf-box pmf-yes">
+        <h3>✅ Kde PMF je</h3>
+        <ul>
+          <li>Firma cítí <strong>"tichou většinu"</strong> a nemá nástroj ji rozmluvit</li>
+          <li>Firma zkoušela Arnold/Officevibe a usnul jim</li>
+          <li>Multi-site — "ticho z pobočky" je operační problém</li>
+          <li>HR s mandátem ale slabou diagnostikou</li>
+        </ul>
+      </div>
+      <div class="pmf-box pmf-no">
+        <h3>❌ Kde PMF není</h3>
+        <ul>
+          <li>Corporate mandát (Glint, Korn Ferry, vlastní app)</li>
+          <li>Mikrofirmy pod 20 lidí — "vidíme si do očí"</li>
+          <li>Blue-collar bez firemního emailu/mobilu</li>
+          <li>Firmy v cost-cuttingu</li>
+          <li>US/UK schvalování</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Co zákazníci reálně chválí</h3>
+
+    <div class="quote">
+      „narážíme na to, že máme tu většinu, která mlčí… tenhle nástroj by krásně splnil"
+      <span class="source">Zora Válová, Dataclair — Q4 2025</span>
+    </div>
+    <div class="quote">
+      „překvapivě těch pět otázek dokázalo výborně zacílit… považovali Jihlavu za veselou stabilní pobočku a tohle to úplně čistě ukázalo"
+      <span class="source">Karel Diviš, Lepší Práce — květen 2026 · <strong>Nejsilnější case study v datasetu</strong></span>
+    </div>
+    <div class="quote">
+      „Mám z toho postupně velkou radost" — 82–83% response rate po 2 cyklech → upgrade na roční
+      <span class="source">Pavel Baránek, Raynet — leden 2026</span>
+    </div>
+    <div class="quote">
+      „dobrý otvírák pro řešení témat s lidmi"
+      <span class="source">Štěpánková, Echo Pulse interní — Q1 2026</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Co zákazníky reálně brzdí</h3>
+
+    <div class="quote">
+      „V čem mám vnímat ten největší přínos za to, že si vás vezmeme jako externí službu?"
+      <span class="source">Mikeska, Dorsis — leden 2026 (vlastní MyModel + Surveo + ChatGPT)</span>
+    </div>
+    <div class="quote">
+      „do jiný aplikace v žádném případě bohužel nepůjdeme"
+      <span class="source">Hopi Holding — Q2 2026 (vlastní app 3 roky)</span>
+    </div>
+    <div class="quote">
+      „obvinili mě, že jim QR kódem kradu peníze z účtu"
+      <span class="source">JaP-Jacina — duben 2026 (blue-collar realita)</span>
+    </div>
+
+    <div class="callout callout-orange" style="margin-top:16px">
+      <div class="cl-label">Verdikt</div>
+      PMF existuje v <strong>úzkém koridoru</strong>: CZ/SK SME 50–500 zaměstnanců, kancelářský/hybrid, HR s mandátem, bez enterprise nástroje. Mimo tento koridor je conversion extrémně těžká — a Salva to pojmenoval přesně: <em>„to je ambice, kterou nemůžete vyřešit nástrojem."</em>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     03 · OBJECTIONS
+═══════════════════════════════════════════════ -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2 class="section-title">Hlavní objections</h2>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#1</span>
+      <span class="obj-claim">„Už to nějak řešíme"</span>
+      <span class="obj-freq">~40 callů · 47 %</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:100%"></div></div>
+    <div class="obj-companies">
+      <span class="chip">Sprinx</span><span class="chip">Hopi Holding</span><span class="chip">Dorsis</span><span class="chip">FundApps</span><span class="chip">Business Factory</span><span class="chip">Sportisimo</span><span class="chip">Futured</span><span class="chip">Whalebone</span><span class="chip">Dateio</span>
+    </div>
+    <div class="quote" style="margin-top:8px">
+      „if I wanted to analyze data, I'd just export it to ChatGPT"
+      <span class="source">Georgiana, FundApps — Q1 2026</span>
+    </div>
+    <p class="obj-insight"><strong>Co za tím stojí:</strong> Trh je přesycen DIY řešeními. Google Forms + ChatGPT = vnímaná substituce. EP se neumí odlišit od substitutů, jen od přímých konkurentů (Glint, Arnold).</p>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#2</span>
+      <span class="obj-claim">„Anonymita = ztráta kontroly"</span>
+      <span class="obj-freq">~15 callů · 17 %</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:36%"></div></div>
+    <div class="obj-companies">
+      <span class="chip">Advizio</span><span class="chip">Hrdlička Group</span><span class="chip">Boltjes</span><span class="chip">Radiohouse</span><span class="chip">GK Software</span>
+    </div>
+    <div class="quote" style="margin-top:8px">
+      „potřebuju tam jména"
+      <span class="source">Hasnedl, Radiohouse — Q1 2026</span>
+    </div>
+    <div class="quote">
+      „majitel řekne: tady jedna poznámka, hrozně nám vadí"
+      <span class="source">Sychrová, Boltjes — květen 2026</span>
+    </div>
+    <p class="obj-insight"><strong>Co za tím stojí:</strong> Mismatch mezi filozofií produktu (anonymita) a stylem řízení (autoritativní) části klientů.</p>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#3</span>
+      <span class="obj-claim">„Cena je vysoká vůči vnímané hodnotě"</span>
+      <span class="obj-freq">~12 callů · 14 %</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:29%"></div></div>
+    <div class="obj-companies">
+      <span class="chip">Raynet</span><span class="chip">Empolas</span><span class="chip">Advizio</span><span class="chip">Lepší Práce</span><span class="chip">Pinia</span>
+    </div>
+    <div class="quote" style="margin-top:8px">
+      „majitel je hrozně citlivý na měsíční poplatky" — i po úspěšném pilotu
+      <span class="source">Karel Diviš, Lepší Práce — květen 2026</span>
+    </div>
+    <p class="obj-insight"><strong>Co za tím stojí:</strong> EP je point solution s recurring cost. Raynet potřeboval 50% slevu (50 490 Kč/rok) — drahá akvizice. Pricing se neřeší do closingu = pozdě.</p>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#4</span>
+      <span class="obj-claim">„Není to teď priorita"</span>
+      <span class="obj-freq">~10 callů · 12 %</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:24%"></div></div>
+    <div class="obj-companies">
+      <span class="chip">Tin Man</span><span class="chip">Effectix</span><span class="chip">Popron</span><span class="chip">MarketUp</span><span class="chip">AISIN</span><span class="chip">Clifford Chance</span>
+    </div>
+    <p class="obj-insight" style="margin-top:8px"><strong>Co za tím stojí:</strong> Chybí spouštěč — urgency musí přijít zvenku (odchod klíčového člověka, reorg). Bez spouštěče = "zajímavé, ale ne teď".</p>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#5</span>
+      <span class="obj-claim">„Lidé nebudou vyplňovat / survey fatigue"</span>
+      <span class="obj-freq">~8 callů</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:19%"></div></div>
+    <div class="obj-companies">
+      <span class="chip">Etnetera</span><span class="chip">Empolas</span><span class="chip">Hrdlička Group</span><span class="chip">Šmídl</span><span class="chip">FundApps</span>
+    </div>
+    <div class="quote" style="margin-top:8px">
+      „month by month is too repetitive"
+      <span class="source">FundApps — Q1 2026</span>
+    </div>
+  </div>
+
+  <div class="objection">
+    <div class="obj-top">
+      <span class="obj-rank">#6–8</span>
+      <span class="obj-claim">Méně časté, ale fatální</span>
+    </div>
+    <div class="obj-bar"><div class="obj-bar-fill" style="width:12%"></div></div>
+    <ul style="margin-top:10px">
+      <li><strong>„Jsme malí, vidíme si do očí"</strong> (~7 callů) — NetDirect, Trigema, Popron, Grow Rangers</li>
+      <li><strong>„To je problém leadershipu, ne nástroje"</strong> — Salva rozbil celý pitch (B3), Mikeska (B1). Vzácné, ale nedá se oponovat.</li>
+      <li><strong>Decision-making mimo CZ</strong> (~5 callů) — Edgewell, Swiss Life, AISIN, Clifford Chance, GK Software</li>
+    </ul>
+    <div class="quote" style="margin-top:10px">
+      „to je ambice, kterou nemůžete vyřešit nástrojem"
+      <span class="source">Salva — Q2 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     04 · SALES CHYBY
+═══════════════════════════════════════════════ -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Sales — co děláme špatně</h2>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">A</div>
+      <div class="mistake-title">Skok do dema bez discovery</div>
+    </div>
+    <div class="mistake-body">
+      <p><strong>Stejná chyba, 5 měsíců od sebe:</strong></p>
+      <div class="quote">Štencl, Empolas (Q4 2025): „Vidím, že je průser, ale co teď s tím?"</div>
+      <div class="quote">Business Factory (květen 2026): „s tím pracujeme podobně, akorát na to nemáme platformu… nevidím přínos"</div>
+      <p>Dorsis — hodinový call s firmou s 1350 lidmi a vlastním systémem. Igor interně přiznal: <em>„Tohle je nástroj pro firmy, kde tyhle věci vůbec nereší."</em> Giuseppe to nezjistil za 5 minut.</p>
+      <div class="fix-box"><strong>Co místo toho:</strong> 10–15 minut discovery PŘED otevřením dema — „Jak dnes řešíte feedback? Co funguje? Co ne? Co by se muselo stát, abyste do toho šli?"</div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">B</div>
+      <div class="mistake-title">Příliš mluví, neposlouchá</div>
+    </div>
+    <div class="mistake-body">
+      <div class="quote">
+        „Vy ten nástroj máte strašně rád. Vůbec neposloucháte, co vám říkám. A vy pořád vždycky u každé otázky skočíte na to, abyste mi ukázal, tady to je."
+        <span class="source">Salva — Q2 2026 · Citace na nástěnku</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">C</div>
+      <div class="mistake-title">Overclaiming — „vyřešíme leadership"</div>
+    </div>
+    <div class="mistake-body">
+      <div class="quote">„Vy jste mi několikrát podsouval, že to umí zlepšit leadership. S tím já nesouhlasím." — Salva strávil 30+ minut vyvracením.</div>
+      <div class="fix-box"><strong>Co místo toho:</strong> „Pomůžeme s diagnostikou. Co s ní uděláte, je na vás — nebo na konzultantovi, kterému rádi pomůžeme propojit."</div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">D</div>
+      <div class="mistake-title">Vlastní gól v anonymitě</div>
+    </div>
+    <div class="mistake-body">
+      <p>Giuseppe v demu u Lepší Práce ukázal: <em>„Lukáš z logistiky…"</em></p>
+      <div class="quote">„Počkejte, vy jste před chvílí říkal, že to je anonymní. A teď už máme Lukáše z logistiky."<span class="source">Karel Diviš, Lepší Práce — B3</span></div>
+      <div class="fix-box"><strong>Pravidlo:</strong> Demo příklady musí být striktně anonymizované. Vždy.</div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">E</div>
+      <div class="mistake-title">Předčasné zavírání / BANT pressure</div>
+    </div>
+    <div class="mistake-body">
+      <p>AISIN — 850 lidí, top příležitost v celém datasetu. Jiří se zeptal:</p>
+      <div class="quote">„jaká je procentuální šance, že bychom se domluvili do 3 měsíců?"<span class="source">Michálková: „Já to nedokážu dneska říct."</span></div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">F</div>
+      <div class="mistake-title">Slabé řešení námitky „už něco máme"</div>
+    </div>
+    <div class="mistake-body">
+      <p>Sportisimo, Business Factory, FundApps — Jiří pouze prezentoval features místo aby zjistil, co jejich nástroj neumí.</p>
+      <div class="fix-box"><strong>Co místo toho:</strong> „Co váš nástroj NEUMÍ? Kdy jste z něj naposledy dostali insight, který vás překvapil?" — u Lepší Práce právě Jihlava byla killer hook.</div>
+    </div>
+  </div>
+
+  <div class="mistake-card">
+    <div class="mistake-header">
+      <div class="mistake-letter">G</div>
+      <div class="mistake-title">Pilot readout bez close mechanismu</div>
+    </div>
+    <div class="mistake-body">
+      <p><strong>Lepší Práce, Empolas, Dataclair</strong> — piloty technicky úspěšné, konverze drhne. Jiří na pilot readoutu u Lepší Práce přišel <em>prezentovat výsledky</em> místo aby přišel s <strong>návrhem smlouvy a 3 variantami pricingu</strong>.</p>
+      <p><strong>Raynet naopak konvertoval</strong> (82–83 % response rate → upgrade na roční) — to je vzor jak to udělat. Z ostatních ~6–8 pilotů jen 1 jasná konverze navíc. Leak ~70 %.</p>
+      <div class="fix-box"><strong>Pravidlo:</strong> Pilot readout = sales meeting, ne reporting. Outcome = podpis nebo jasné NE. Pricing patří do kvalifikace, ne do closingu. <strong>Raynet = šablona.</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     05 · PRIORITY
+═══════════════════════════════════════════════ -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <h2 class="section-title">Co dělat jinak — 5 priorit</h2>
+  </div>
+
+  <div class="priority-card">
+    <div class="priority-header">
+      <div class="priority-num">1</div>
+      <div class="priority-title">Tvrdá kvalifikace v prvních 10 minutách</div>
+    </div>
+    <div class="priority-body">
+      <div class="why-box"><strong>Proč:</strong> Z 86 callů bylo ~30–35 strukturálně neprodejných (Dorsis, Hopi, GK, AISIN, Edgewell, mikrofirmy). Spálené hodiny.</div>
+      <p><strong>5 OUT signálů před otevřením dema:</strong></p>
+      <ol>
+        <li><strong>Máte už nástroj?</strong> (Glint, Korn Ferry, vlastní app → OUT nebo zjistit co neumí)</li>
+        <li><strong>Velikost a struktura?</strong> (&lt;20 lidí → OUT; &gt;500 globální → kvalifikuj DM)</li>
+        <li><strong>Kdo rozhoduje a kdy?</strong> (US IT, partneři, globální → eskaluj/parkuj)</li>
+        <li><strong>Co se musí stát, abyste do toho šli?</strong> (žádná konkrétní odpověď → cold)</li>
+        <li><strong>Máte budget na recurring?</strong> (Empolas/Lepší Práce vzorec)</li>
+      </ol>
+      <div class="callout callout-green" style="margin-top:12px">
+        Pokud 3+ OUT → poděkovat a uzavřít. Jasná dohoda s týmem: <strong>disqualifikace je úspěch</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div class="priority-card">
+    <div class="priority-header">
+      <div class="priority-num">2</div>
+      <div class="priority-title">Repozicování: „Diagnostika ticha", ne „Vyřešíme leadership"</div>
+    </div>
+    <div class="priority-body">
+      <div class="why-box"><strong>Proč:</strong> Salva, Dataclair (B1), Lepší Práce (B3) — všichni ocenili odhalení skrytého, ne "fix leadership".</div>
+      <div class="callout callout-red">
+        <div class="cl-label">Stávající pitch</div>
+        „Echo Pulse zlepší angažovanost a leadership"
+      </div>
+      <div class="callout callout-green">
+        <div class="cl-label">Nový pitch</div>
+        „Echo Pulse vám za 90 sekund od zaměstnance odhalí, co byste se jinak nedozvěděli — jako Lepší Práce zjistila skrytý problém v Jihlavě, kterou považovala za bezproblémovou pobočku"
+      </div>
+      <p style="margin-top:12px"><strong>Okamžitý úkol:</strong> Case study Lepší Práce + Jihlava = #1 marketing asset. Raynet 82% response rate = #2.</p>
+    </div>
+  </div>
+
+  <div class="priority-card">
+    <div class="priority-header">
+      <div class="priority-num">3</div>
+      <div class="priority-title">Battle card vs. DIY (Google Forms + ChatGPT + Surveo)</div>
+    </div>
+    <div class="priority-body">
+      <div class="why-box"><strong>Proč:</strong> #1 substitut — FundApps, Business Factory, Sportisimo, Dorsis, Dateio. Sales nemá konzistentní odpověď.</div>
+      <p><strong>3 konkrétní argumenty:</strong></p>
+      <ol>
+        <li><strong>Response rate:</strong> Raynet 82–83 % vs. typický Google Form 30–40 % (Sportisimo přiznala "máme problém s návratností")</li>
+        <li><strong>Hloubka odpovědi:</strong> voice-first → 3–5× delší odpovědi než text. Business Factory měla 1 200 odpovědí v Excelu — <em>„kdo to čte?"</em></li>
+        <li><strong>Longitudinální data:</strong> ChatGPT to neumí napojit na historii zaměstnance — EP ano</li>
+      </ol>
+      <div class="quote">
+        „Kolik HR/IT času vás bude stát postavit voice-input pipeline, GDPR compliance, anonymizaci, AI clustering a reporting? Dorsis to odhadovala na 6 měsíců a 2 FTE — my máme out-of-box za týden."
+        <span class="source">Navrhovaná odpověď na „uděláme si to interně"</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="priority-card">
+    <div class="priority-header">
+      <div class="priority-num">4</div>
+      <div class="priority-title">Pilot-to-paid playbook — zastavit 70% leak</div>
+    </div>
+    <div class="priority-body">
+      <div class="why-box"><strong>Proč:</strong> Raynet konvertoval skvěle (vzor), ale Lepší Práce, Empolas, Dataclair — piloty úspěšné, konverze drhne. Odhadem 6–8 pilotů bez Raynetu, ~1 další konverze = leak ~70 %.</div>
+      <ol>
+        <li><strong>Před pilotem podepsat success criteria + next step</strong> — co musí pilot ukázat? kdo schvaluje? kdy je rozpočtové okno? (Empolas: <em>„musíme to dát do rozpočtu na příští rok"</em> — kdyby se vědělo předem, pilot se časuje na Q3)</li>
+        <li><strong>Mid-pilot check-in (týden 2 ze 4)</strong> — zachytit "aha momenty" live, eskalovat výš okamžitě</li>
+        <li><strong>Pilot readout = přijít s návrhem smlouvy</strong>, ne s prezentací výsledků</li>
+        <li><strong>Pricing transparentně od začátku</strong> — ne po pilotu</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="priority-card">
+    <div class="priority-header">
+      <div class="priority-num">5</div>
+      <div class="priority-title">ICP filtr + outbound na „warm tier"</div>
+    </div>
+    <div class="priority-body">
+      <div class="why-box"><strong>Proč:</strong> 86 callů → ~30 mrtvých, ~30 lukewarm, ~15–20 reálných příležitostí, 2–3 zavřené. Chybí filtr na vstupu.</div>
+      <ol>
+        <li><strong>Striktní ICP</strong> (viz sekce 06) — vše mimo → automatický nurture nebo odmítnutí</li>
+        <li><strong>Outbound cílit na "warm tier":</strong> HR ředitelé 50–500 lidí po reorganizaci / akvizici / NPS poklesu</li>
+        <li><strong>Case studies podle segmentu:</strong> Lepší Práce → retail/služby · Raynet → IT/B2B · Dataclair → korporát</li>
+        <li><strong>1 hodina týdně na disqual review</strong> — kolik času šlo do dealů mimo ICP. Cíl: pod 20 %</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     06 · IDEÁLNÍ ZÁKAZNÍK
+═══════════════════════════════════════════════ -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <h2 class="section-title">Ideální zákazník (ICP)</h2>
+  </div>
+
+  <div class="card">
+    <h3>Tvrdá kritéria — musí splnit všechna</h3>
+    <table class="icp-table">
+      <tr><th>Kritérium</th><th>Hodnota</th><th>Proč</th></tr>
+      <tr><td><strong>Velikost</strong></td><td>50–500 zaměstnanců</td><td>&lt;50 nemá problém (vidí si do očí); &gt;500 má enterprise stack (Edgewell, AISIN, Clifford Chance)</td></tr>
+      <tr><td><strong>Geografie rozhodování</strong></td><td>ČR/SK, max. CEE</td><td>US/UK HQ = death by committee (Tin Man, FundApps, Edgewell)</td></tr>
+      <tr><td><strong>Existující nástroj</strong></td><td>Žádný / Google Forms / mrtvý Officevibe</td><td>Glint, Korn Ferry, Peakon = OUT (GK Software, Hopi)</td></tr>
+      <tr><td><strong>Rozhodovatel</strong></td><td>HR ředitel / COO / CEO na callu nebo do 2 týdnů</td><td>„HR specialista bez mandátu" → nurture</td></tr>
+      <tr><td><strong>Spouštěč (max. 6 měsíců)</strong></td><td>Reorg, akvizice, NPS pokles, odchody, nová HR strategie</td><td>Bez spouštěče = „zajímavé, ale ne teď" (Sportisimo, Dateio)</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Persona: „Hana"</h3>
+    <div class="persona-box">
+      <div class="pname">Ideální kontakt z dat</div>
+      <p>HR ředitelka, ~42 let, firma 150–300 lidí (retail/služby/IT), 2–4 pobočky, právě prošla reorganizací nebo akvizicí. NPS jí klesl o 10+ bodů, neví proč. Zkusila Google Forms, vrátilo se 35 %. Reportuje CEO 1× měsíčně a chce přijít s <em>„konkrétním insightem"</em>, ne s tabulkou. Rozpočet do 200–400k Kč/rok má pravomoc schválit sama.</p>
+    </div>
+    <p><strong>Firmy odpovídající tomuto profilu z datasetu:</strong> <span class="chip">Lepší Práce</span> <span class="chip">Raynet</span> <span class="chip">Dataclair</span> <span class="chip">Empolas</span></p>
+    <div class="callout callout-green" style="margin-top:14px">
+      Jakmile sales zjistí 3+ shody s "Hanou" → <strong>prioritizovat over všechno ostatní</strong>.
+    </div>
+
+    <h3 style="margin-top:24px">Anti-ICP — neprodávat, i kdyby chtěli demo</h3>
+    <div class="anti-grid">
+      <div class="anti-item"><strong>Globální korporát</strong>US/UK HQ + IT schvalování (Edgewell, FundApps, Tin Man, Clifford Chance)</div>
+      <div class="anti-item"><strong>Blue-collar bez digitální infrastruktury</strong>Firmy bez firemních emailů/mobilů (Dorsis, JaP-Jacina, Boltjes) — ale pozor: Grammer a Šmídl fungují jako zákazníci, takže segment není plošně OUT, jen vyžaduje jiný onboarding</div>
+      <div class="anti-item"><strong>Mikrofirma &lt;20 lidí</strong>Vidí si do očí, anonymita nefunguje (Trigema, NetDirect, Popron)</div>
+      <div class="anti-item"><strong>Corporate mandát</strong>Glint, Korn Ferry, vlastní app (GK Software, Hopi, AISIN, Sportisimo)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     07 · RED FLAGS
+═══════════════════════════════════════════════ -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <h2 class="section-title">Red flags — signály, že startup může skončit</h2>
+  </div>
+
+  <div class="redflag">
+    <h3>Žádný pilot nevede ke close</h3>
+    <p>Lepší Práce, Empolas, Dataclair — technicky úspěšné piloty, nikdo nepřišel na readout s návrhem smlouvy. Raynet konvertoval správně (vzor) — ale u ostatních pilotů je leak přes 70 %. Pilot bez close mechanismu je zdarma marketing.</p>
+  </div>
+
+  <div class="redflag">
+    <h3>Produkt je „nice to have" v každém callu</h3>
+    <p>Ani jeden call v datasetu neobsahuje větu <em>„tohle naprosto potřebujeme, kdy můžeme začít?"</em> Urgency přichází pouze z vnějšího spouštěče (odchod klíčového člověka, reorg) — a sales ho aktivně nehledá v discovery.</p>
+  </div>
+
+  <div class="redflag">
+    <h3>Pricing se neřeší v 86 callech</h3>
+    <p>Ani v jednom callu se cena neřeší standardně v průběhu kvalifikace. U Raynetu přišla až po pilotu a vyžádala si 50% slevu. U Empolas to blokuje schvalovací cyklus. Zákazník, který nikdy nevidí číslo, nemůže říct ANO.</p>
+  </div>
+
+  <div class="redflag">
+    <h3>Stejné chyby 5 měsíců od sebe (A → B neprobíhá)</h3>
+    <p>Skok do dema bez discovery: Empolas (Q4 2025) a Business Factory (Q2 2026) — identická situace, identická chyba. Sales se neučí mezi cally. Chybí structured debrief po každém neúspěšném dealu.</p>
+  </div>
+
+  <div class="redflag">
+    <h3>ICP je příliš široký, čas se tříští</h3>
+    <p>86 callů, ~30–35 strukturálně neprodejných. Jiří spálil týdny na Dorsis (1350 lidí, vlastní systém), AISIN (850 lidí, globální survey), Edgewell (US schvalování), Clifford Chance (global HQ). Žádná z těchto firem neměla reálnou šanci zavřít bez ohledu na kvalitu prezentace.</p>
+  </div>
+
+  <div class="redflag">
+    <h3>Diferenciace nestačí na přesycený trh substitutů</h3>
+    <p>47 % callů: „Už to nějak řešíme." Google Forms + ChatGPT = vnímaná substituce za nulové náklady. EP zatím nemá konzistentní battle card, která by toto rozbila. Bez ní je každý druhý call předem prohraný.</p>
+  </div>
+
+</div>
+
+</div><!-- /container -->
+</body>
+</html>
